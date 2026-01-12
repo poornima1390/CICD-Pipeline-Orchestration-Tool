@@ -1,0 +1,7 @@
+pipeline:
+  name: invalid-pipeline
+
+compile:
+  stage: build
+  image: gradle:jdk21
+  script: gradle build

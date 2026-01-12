@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.cicd.commands.DryRunCommandTest" tests="15" skipped="0" failures="0" errors="0" timestamp="2025-12-01T07:07:16.192Z" hostname="MacBook-Air-2.local" time="0.483">
+  <properties/>
+  <testcase name="shouldHandlePipelineWithMultipleJobsInSameStage()" classname="com.example.cicd.commands.DryRunCommandTest" time="0.25"/>
+  <testcase name="shouldHandleEmptyFile()" classname="com.example.cicd.commands.DryRunCommandTest" time="0.009"/>
+  <testcase name="shouldReturnOneForNonExistentFile()" classname="com.example.cicd.commands.DryRunCommandTest" time="0.022"/>
+  <testcase name="shouldReturnOneForInvalidPipeline()" classname="com.example.cicd.commands.DryRunCommandTest" time="0.005"/>
+  <testcase name="shouldHandleJobWithListFormat()" classname="com.example.cicd.commands.DryRunCommandTest" time="0.017"/>
+  <testcase name="shouldHandleMalformedYaml()" classname="com.example.cicd.commands.DryRunCommandTest" time="0.012"/>
+  <testcase name="shouldHandleComplexPipelineStructure()" classname="com.example.cicd.commands.DryRunCommandTest" time="0.027"/>
+  <testcase name="shouldExecuteSuccessfullyWithValidInput()" classname="com.example.cicd.commands.DryRunCommandTest" time="0.022"/>
+  <testcase name="shouldHandleMissingStages()" classname="com.example.cicd.commands.DryRunCommandTest" time="0.01"/>
+  <testcase name="shouldHandleEmptyStages()" classname="com.example.cicd.commands.DryRunCommandTest" time="0.015"/>
+  <testcase name="shouldReturnZeroForValidPipeline()" classname="com.example.cicd.commands.DryRunCommandTest" time="0.016"/>
+  <testcase name="shouldHandlePipelineWithListScript()" classname="com.example.cicd.commands.DryRunCommandTest" time="0.024"/>
+  <testcase name="shouldHandleJobWithMissingStage()" classname="com.example.cicd.commands.DryRunCommandTest" time="0.019"/>
+  <testcase name="shouldHandlePipelineWithMapFormat()" classname="com.example.cicd.commands.DryRunCommandTest" time="0.008"/>
+  <testcase name="shouldHandlePipelineWithDefaultConfigFile()" classname="com.example.cicd.commands.DryRunCommandTest" time="0.004"/>
+  <system-out><![CDATA[/var/folders/8n/9hcqmm7925dbsf67fpp9cy0m0000gp/T/junit7963408931361292664/multi-job.yaml: Pipeline configuration is valid
+build:
+    compile:
+        image: gradle:jdk21
+        script:
+        - gradle compileJava
+    package:
+        image: gradle:jdk21
+        script:
+        - gradle jar
+test:
+    unit-test:
+        image: gradle:jdk21
+        script:
+        - gradle test
+    integration-test:
+        image: gradle:jdk21
+        script:
+        - gradle integrationTest
+/var/folders/8n/9hcqmm7925dbsf67fpp9cy0m0000gp/T/junit14840965488781335743/list-format.yaml: Pipeline configuration is valid
+build:
+    compile:
+        image: gradle:jdk21
+        script:
+        - gradle build
+/var/folders/8n/9hcqmm7925dbsf67fpp9cy0m0000gp/T/junit2901012119730452611/complex-pipeline.yaml: Pipeline configuration is valid
+build:
+    compile:
+        image: gradle:jdk21
+        script:
+        - gradle compileJava
+test:
+    test:
+        image: gradle:jdk21
+        script:
+        - gradle test
+quality:
+    checkstyle:
+        image: gradle:jdk21
+        script:
+        - gradle checkstyleMain
+    spotbugs:
+        image: gradle:jdk21
+        script:
+        - gradle spotbugsMain
+deploy:
+    deploy-staging:
+        image: gradle:jdk21
+        script:
+        - gradle deployToStaging
+/var/folders/8n/9hcqmm7925dbsf67fpp9cy0m0000gp/T/junit2615646173886916067/simple.yaml: Pipeline configuration is valid
+build:
+    build-job:
+        image: gradle:jdk21
+        script:
+        - echo "Building"
+/var/folders/8n/9hcqmm7925dbsf67fpp9cy0m0000gp/T/junit13601291842319406824/valid-pipeline.yaml: Pipeline configuration is valid
+build:
+    compile:
+        image: gradle:jdk21
+        script:
+        - gradle build
+test:
+    test:
+        image: gradle:jdk21
+        script:
+        - gradle test
+/var/folders/8n/9hcqmm7925dbsf67fpp9cy0m0000gp/T/junit887640410329334633/list-script.yaml: Pipeline configuration is valid
+build:
+    compile:
+        image: gradle:jdk21
+        script:
+        - ./gradlew clean
+        - ./gradlew build
+        - ./gradlew testClasses
+/var/folders/8n/9hcqmm7925dbsf67fpp9cy0m0000gp/T/junit16818996575135802442/map-format.yaml: Pipeline configuration is valid
+build:
+    compile:
+        image: gradle:jdk21
+        script:
+        - gradle build
+]]></system-out>
+  <system-err><![CDATA[/var/folders/8n/9hcqmm7925dbsf67fpp9cy0m0000gp/T/junit4438976499561912815/empty.yaml:1:1: Invalid YAML structure or empty file
+Pipeline validation failed. Cannot generate execution plan.
+non-existent-file.yaml:1:1: non-existent-file.yaml (No such file or directory)
+Pipeline validation failed. Cannot generate execution plan.
+/var/folders/8n/9hcqmm7925dbsf67fpp9cy0m0000gp/T/junit13918973185960273324/invalid-pipeline.yaml:1:1: missing required 'pipeline' section
+Pipeline validation failed. Cannot generate execution plan.
+/var/folders/8n/9hcqmm7925dbsf67fpp9cy0m0000gp/T/junit4625832752932976020/malformed.yaml:5:1: job 'compile' must have a 'script' defined
+/var/folders/8n/9hcqmm7925dbsf67fpp9cy0m0000gp/T/junit4625832752932976020/malformed.yaml:8:1: job 'invalid-yaml-here' has unknown field 'missing'. Supported fields are: stage, image, script, needs, working_dir, failures
+/var/folders/8n/9hcqmm7925dbsf67fpp9cy0m0000gp/T/junit4625832752932976020/malformed.yaml:8:1: job 'invalid-yaml-here' must have a 'stage' defined
+/var/folders/8n/9hcqmm7925dbsf67fpp9cy0m0000gp/T/junit4625832752932976020/malformed.yaml:8:1: job 'invalid-yaml-here' must have an 'image' defined
+/var/folders/8n/9hcqmm7925dbsf67fpp9cy0m0000gp/T/junit4625832752932976020/malformed.yaml:8:1: job 'invalid-yaml-here' must have a 'script' defined
+Pipeline validation failed. Cannot generate execution plan.
+/var/folders/8n/9hcqmm7925dbsf67fpp9cy0m0000gp/T/junit14260479929030941979/no-stages.yaml:1:1: stage 'test' has no jobs assigned. There must be at least one job per stage
+/var/folders/8n/9hcqmm7925dbsf67fpp9cy0m0000gp/T/junit14260479929030941979/no-stages.yaml:1:1: stage 'docs' has no jobs assigned. There must be at least one job per stage
+Pipeline validation failed. Cannot generate execution plan.
+/var/folders/8n/9hcqmm7925dbsf67fpp9cy0m0000gp/T/junit2559065153358241531/empty-stages.yaml:3:1: pipeline must define at least one stage
+/var/folders/8n/9hcqmm7925dbsf67fpp9cy0m0000gp/T/junit2559065153358241531/empty-stages.yaml:4:1: job 'compile' references undefined stage 'build'. Must be one of: []
+Pipeline validation failed. Cannot generate execution plan.
+/var/folders/8n/9hcqmm7925dbsf67fpp9cy0m0000gp/T/junit17636486493627720587/missing-stage.yaml:5:1: job 'compile' must have a 'stage' defined
+Pipeline validation failed. Cannot generate execution plan.
+]]></system-err>
+</testsuite>

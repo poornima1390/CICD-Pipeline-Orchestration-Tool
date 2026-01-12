@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.cicd.CliAppTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2025-12-01T07:07:15.116Z" hostname="MacBook-Air-2.local" time="1.041">
+  <properties/>
+  <testcase name="runPrintsUsageAndContainsSubcommands()" classname="com.example.cicd.CliAppTest" time="0.759"/>
+  <testcase name="shouldReturnZeroExitCodeForHelp()" classname="com.example.cicd.CliAppTest" time="0.102"/>
+  <testcase name="commandLineRegistersExpectedSubcommands()" classname="com.example.cicd.CliAppTest" time="0.055"/>
+  <testcase name="shouldHandleUnknownCommand()" classname="com.example.cicd.CliAppTest" time="0.037"/>
+  <testcase name="shouldShowHelpWhenNoArgumentsProvided()" classname="com.example.cicd.CliAppTest" time="0.046"/>
+  <testcase name="shouldHaveVerifySubcommand()" classname="com.example.cicd.CliAppTest" time="0.012"/>
+  <system-out><![CDATA[Usage: cicd [-hV] [COMMAND]
+Custom CI/CD System
+  -h, --help      Show this help message and exit.
+  -V, --version   Print version information and exit.
+Commands:
+  verify  Validate pipeline configuration file or directory
+  dryrun  Show pipeline execution plan without running it
+  run     Execute a CI/CD pipeline remotely.
+  report  Display reports for pipelines, runs, stages, and jobs.
+]]></system-out>
+  <system-err><![CDATA[Unmatched argument at index 0: 'unknown-command'
+Did you mean: cicd run or cicd dryrun?
+]]></system-err>
+</testsuite>

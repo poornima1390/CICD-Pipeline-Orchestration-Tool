@@ -1,0 +1,16 @@
+-- -- ===========================================
+-- -- Seed sample pipeline run
+-- -- ===========================================
+-- INSERT INTO pipeline_runs (pipeline_name, run_no, branch, commit, repo_url, status, message, started_at, completed_at)
+-- VALUES
+-- ('default', 1, 'main', 'c3aefda', 'git@gitlab.com:neu-seattle/devops/fa25.git', 'SUCCESS', 'Initial pipeline run',
+--  NOW() - INTERVAL '10 MINUTE', NOW());
+
+-- -- ===========================================
+-- -- Seed sample job runs for this pipeline run
+-- -- ===========================================
+-- INSERT INTO job_runs (pipeline_run_id, pipeline, stage, job_name, status, logs, started_at, completed_at)
+-- VALUES
+-- (1, 'default', 'build', 'compile', 'SUCCESS', 'Compiled successfully', NOW() - INTERVAL '9 MINUTE', NOW() - INTERVAL '8 MINUTE'),
+-- (1, 'default', 'test', 'checkstyle', 'SUCCESS', 'All checks passed', NOW() - INTERVAL '7 MINUTE', NOW() - INTERVAL '6 MINUTE'),
+-- (1, 'default', 'deploy', 'publish', 'SUCCESS', 'Deployed to staging', NOW() - INTERVAL '5 MINUTE', NOW() - INTERVAL '4 MINUTE');

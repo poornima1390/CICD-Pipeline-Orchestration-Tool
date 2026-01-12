@@ -1,0 +1,6 @@
+/Users/poornimaraghavendrra/Documents/DevOps/ProjNov/te-cicd/cicd-tool/build/classes/java/test/com/example/cicd/CliAppTest.class
+/Users/poornimaraghavendrra/Documents/DevOps/ProjNov/te-cicd/cicd-tool/build/classes/java/test/com/example/cicd/commands/VerifyCommandTest.class
+/Users/poornimaraghavendrra/Documents/DevOps/ProjNov/te-cicd/cicd-tool/build/classes/java/test/com/example/cicd/commands/ReportCommandTest.class
+/Users/poornimaraghavendrra/Documents/DevOps/ProjNov/te-cicd/cicd-tool/build/classes/java/test/com/example/cicd/commands/RunCommandTest.class
+/Users/poornimaraghavendrra/Documents/DevOps/ProjNov/te-cicd/cicd-tool/build/classes/java/test/com/example/cicd/commands/RunCommandTest$1.class
+/Users/poornimaraghavendrra/Documents/DevOps/ProjNov/te-cicd/cicd-tool/build/classes/java/test/com/example/cicd/commands/DryRunCommandTest.class

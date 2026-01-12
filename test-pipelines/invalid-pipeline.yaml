@@ -1,0 +1,11 @@
+pipeline:
+  # Missing required 'name' field
+  description: Pipeline without name
+
+stages:
+  - build
+
+compile:
+  stage: build
+  image: gradle:jdk21
+  script: gradle build

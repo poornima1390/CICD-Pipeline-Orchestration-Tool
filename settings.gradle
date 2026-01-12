@@ -1,0 +1,15 @@
+
+pluginManagement {
+	repositories {
+		gradlePluginPortal()
+		mavenCentral()
+		mavenLocal()
+	}
+}
+
+rootProject.name = 'te-cicd'
+
+include 'validator'
+include 'server'
+include 'worker'
+include 'cicd-tool'

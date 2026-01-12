@@ -1,0 +1,315 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DryRunCommand.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">cicd-tool</a> &gt; <a href="index.source.html" class="el_package">com.example.cicd.commands</a> &gt; <span class="el_source">DryRunCommand.java</span></div><h1>DryRunCommand.java</h1><pre class="source lang-java linenums">package com.example.cicd.commands;
+
+import picocli.CommandLine.Command;
+import picocli.CommandLine.Parameters;
+import com.example.validator.PipelineValidator;
+import org.yaml.snakeyaml.Yaml;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.Callable;
+
+/**
+ * A command-line command for displaying the execution plan of a pipeline without actually running it.
+ * This command validates the pipeline configuration and shows the order in which stages and jobs would execute.
+ * 
+ * &lt;p&gt;Example usage:
+ * &lt;pre&gt;{@code
+ * cicd dryrun .pipelines/pipeline.yaml
+ * cicd dryrun custom-pipeline.yml
+ * }&lt;/pre&gt;
+ * 
+ * &lt;p&gt;The output shows the execution order in YAML format, including stages, jobs, and their configurations.
+ */
+@Command(
+    name = &quot;dryrun&quot;,
+    description = &quot;Show pipeline execution plan without running it&quot;
+)
+<span class="fc" id="L32">public class DryRunCommand implements Callable&lt;Integer&gt; {</span>
+    
+    @Parameters(
+        index = &quot;0&quot;,
+        description = &quot;Path to pipeline configuration file&quot;,
+        defaultValue = &quot;.pipelines/pipeline.yaml&quot;
+    )
+    private File configFile;
+
+    void setConfigPath(File configFile) {
+<span class="nc" id="L42">        this.configFile = configFile;</span>
+<span class="nc" id="L43">    }</span>
+    
+    /**
+     * Executes the dry-run operation to display pipeline execution plan.
+     * 
+     * &lt;p&gt;This method:
+     * &lt;ol&gt;
+     *   &lt;li&gt;Validates the pipeline configuration file&lt;/li&gt;
+     *   &lt;li&gt;Parses the pipeline structure&lt;/li&gt;
+     *   &lt;li&gt;Calculates execution order based on stages&lt;/li&gt;
+     *   &lt;li&gt;Prints the execution plan in the specified YAML format&lt;/li&gt;
+     * &lt;/ol&gt;
+     * 
+     * @return 0 if the dry-run completed successfully, 1 if validation failed or error occurred
+     */
+    @Override
+    public Integer call() {
+        try {
+            // First validate the pipeline
+<span class="fc" id="L62">            PipelineValidator validator = new PipelineValidator();</span>
+<span class="fc bfc" id="L63" title="All 2 branches covered.">            if (!validator.validate(configFile)) {</span>
+<span class="fc" id="L64">                System.err.println(&quot;Pipeline validation failed. Cannot generate execution plan.&quot;);</span>
+<span class="fc" id="L65">                return 1;</span>
+            }
+            
+            // Parse the pipeline configuration with proper resource management
+<span class="fc" id="L69">            Yaml yaml = new Yaml();</span>
+            Map&lt;String, Object&gt; pipelineData;
+            
+<span class="fc" id="L72">            try (FileInputStream inputStream = new FileInputStream(configFile)) {</span>
+<span class="fc" id="L73">                pipelineData = yaml.load(inputStream);</span>
+            }
+            
+<span class="pc bpc" id="L76" title="1 of 2 branches missed.">            if (pipelineData == null) {</span>
+<span class="nc" id="L77">                System.err.println(&quot;Error: Could not parse pipeline configuration&quot;);</span>
+<span class="nc" id="L78">                return 1;</span>
+            }
+            
+            // Generate and print execution plan in the exact format from spec
+<span class="fc" id="L82">            generateExecutionPlan(pipelineData);</span>
+<span class="fc" id="L83">            return 0;</span>
+            
+<span class="nc" id="L85">        } catch (Exception e) {</span>
+<span class="nc" id="L86">            System.err.println(&quot;Error during dry-run: &quot; + e.getMessage());</span>
+<span class="nc" id="L87">            return 1;</span>
+        }
+    }
+    
+    /**
+     * Generates and prints the execution plan in the exact format specified.
+     * Uses manual YAML generation to match the example output format exactly.
+     * 
+     * @param pipelineData the parsed YAML data representing the pipeline configuration
+     */
+    private void generateExecutionPlan(Map&lt;String, Object&gt; pipelineData) {
+        // Extract stages in order
+        @SuppressWarnings(&quot;unchecked&quot;)
+<span class="fc" id="L100">        List&lt;String&gt; stages = (List&lt;String&gt;) pipelineData.get(&quot;stages&quot;);</span>
+        
+<span class="pc bpc" id="L102" title="2 of 4 branches missed.">        if (stages == null || stages.isEmpty()) {</span>
+<span class="nc" id="L103">            System.err.println(&quot;Error: No stages defined in pipeline&quot;);</span>
+<span class="nc" id="L104">            return;</span>
+        }
+        
+        // Extract jobs and organize by stage
+<span class="fc" id="L108">        Map&lt;String, List&lt;JobInfo&gt;&gt; jobsByStage = organizeJobsByStage(pipelineData, stages);</span>
+        
+        // Generate output in the exact format from the specification
+<span class="fc" id="L111">        printExecutionPlan(stages, jobsByStage);</span>
+<span class="fc" id="L112">    }</span>
+    
+    /**
+     * Organizes all jobs in the pipeline by their assigned stages.
+     * 
+     * @param pipelineData the parsed pipeline configuration
+     * @param stages the list of stages in execution order
+     * @return a map of stage names to lists of jobs in that stage
+     */
+    private Map&lt;String, List&lt;JobInfo&gt;&gt; organizeJobsByStage(Map&lt;String, Object&gt; pipelineData, List&lt;String&gt; stages) {
+<span class="fc" id="L122">        Map&lt;String, List&lt;JobInfo&gt;&gt; jobsByStage = new LinkedHashMap&lt;&gt;();</span>
+        
+        // Initialize empty lists for each stage
+<span class="fc bfc" id="L125" title="All 2 branches covered.">        for (String stage : stages) {</span>
+<span class="fc" id="L126">            jobsByStage.put(stage, new ArrayList&lt;&gt;());</span>
+<span class="fc" id="L127">        }</span>
+        
+        // Process each job in the pipeline
+<span class="fc bfc" id="L130" title="All 2 branches covered.">        for (Map.Entry&lt;String, Object&gt; entry : pipelineData.entrySet()) {</span>
+<span class="fc" id="L131">            String key = entry.getKey();</span>
+            
+            // Skip non-job entries (pipeline, stages)
+<span class="fc bfc" id="L134" title="All 4 branches covered.">            if (key.equals(&quot;pipeline&quot;) || key.equals(&quot;stages&quot;)) {</span>
+<span class="fc" id="L135">                continue;</span>
+            }
+            
+<span class="fc" id="L138">            Object jobData = entry.getValue();</span>
+<span class="fc" id="L139">            JobInfo jobInfo = extractJobInfo(key, jobData);</span>
+            
+<span class="pc bpc" id="L141" title="2 of 4 branches missed.">            if (jobInfo != null &amp;&amp; jobInfo.stage != null) {</span>
+<span class="fc" id="L142">                List&lt;JobInfo&gt; stageJobs = jobsByStage.get(jobInfo.stage);</span>
+<span class="pc bpc" id="L143" title="1 of 2 branches missed.">                if (stageJobs != null) {</span>
+<span class="fc" id="L144">                    stageJobs.add(jobInfo);</span>
+                }
+            }
+<span class="fc" id="L147">        }</span>
+        
+<span class="fc" id="L149">        return jobsByStage;</span>
+    }
+    
+    /**
+     * Extracts job information from the job configuration data.
+     * Supports both list format and map format for job definitions.
+     * 
+     * @param jobName the name of the job
+     * @param jobData the job configuration data (either List or Map)
+     * @return JobInfo object containing job details, or null if invalid
+     */
+    private JobInfo extractJobInfo(String jobName, Object jobData) {
+<span class="fc" id="L161">        JobInfo jobInfo = new JobInfo();</span>
+<span class="fc" id="L162">        jobInfo.setName(jobName);  // Use setter instead of direct field access</span>
+        
+<span class="fc bfc" id="L164" title="All 2 branches covered.">        if (jobData instanceof List) {</span>
+            // List format: job properties as separate map entries
+            @SuppressWarnings(&quot;unchecked&quot;)
+<span class="fc" id="L167">            List&lt;Map&lt;String, Object&gt;&gt; jobList = (List&lt;Map&lt;String, Object&gt;&gt;) jobData;</span>
+            
+<span class="fc bfc" id="L169" title="All 2 branches covered.">            for (Map&lt;String, Object&gt; property : jobList) {</span>
+<span class="fc bfc" id="L170" title="All 2 branches covered.">                if (property.containsKey(&quot;stage&quot;)) {</span>
+<span class="fc" id="L171">                    jobInfo.setStage((String) property.get(&quot;stage&quot;));  // Use setter</span>
+                }
+<span class="fc bfc" id="L173" title="All 2 branches covered.">                if (property.containsKey(&quot;image&quot;)) {</span>
+<span class="fc" id="L174">                    jobInfo.setImage((String) property.get(&quot;image&quot;));  // Use setter</span>
+                }
+<span class="fc bfc" id="L176" title="All 2 branches covered.">                if (property.containsKey(&quot;script&quot;)) {</span>
+<span class="fc" id="L177">                    jobInfo.setScript(property.get(&quot;script&quot;));  // Use setter</span>
+                }
+<span class="fc" id="L179">            }</span>
+<span class="pc bpc" id="L180" title="1 of 2 branches missed.">        } else if (jobData instanceof Map) {</span>
+            // Map format: job properties as key-value pairs
+            @SuppressWarnings(&quot;unchecked&quot;)
+<span class="fc" id="L183">            Map&lt;String, Object&gt; jobMap = (Map&lt;String, Object&gt;) jobData;</span>
+            
+<span class="fc" id="L185">            jobInfo.setStage((String) jobMap.get(&quot;stage&quot;));  // Use setter</span>
+<span class="fc" id="L186">            jobInfo.setImage((String) jobMap.get(&quot;image&quot;));  // Use setter</span>
+<span class="fc" id="L187">            jobInfo.setScript(jobMap.get(&quot;script&quot;));  // Use setter</span>
+        }
+        
+<span class="fc" id="L190">        return jobInfo;</span>
+    }
+    
+    /**
+     * Prints the execution plan in the exact YAML format specified in the requirements.
+     * Uses manual formatting to match the example output exactly.
+     * 
+     * @param stages the list of stages in execution order
+     * @param jobsByStage jobs organized by their stages
+     */
+    private void printExecutionPlan(List&lt;String&gt; stages, Map&lt;String, List&lt;JobInfo&gt;&gt; jobsByStage) {
+<span class="fc" id="L201">        StringBuilder output = new StringBuilder();</span>
+        
+<span class="fc bfc" id="L203" title="All 2 branches covered.">        for (String stage : stages) {</span>
+<span class="fc" id="L204">            List&lt;JobInfo&gt; stageJobs = jobsByStage.get(stage);</span>
+<span class="pc bpc" id="L205" title="2 of 4 branches missed.">            if (stageJobs != null &amp;&amp; !stageJobs.isEmpty()) {</span>
+                // Stage name (no indentation)
+<span class="fc" id="L207">                output.append(stage).append(&quot;:\n&quot;);</span>
+                
+<span class="fc bfc" id="L209" title="All 2 branches covered.">                for (JobInfo job : stageJobs) {</span>
+                    // Job name (4 spaces indentation)
+<span class="fc" id="L211">                    output.append(&quot;    &quot;).append(job.getName()).append(&quot;:\n&quot;);  // Use getter</span>
+                    
+                    // Image (8 spaces indentation)
+<span class="pc bpc" id="L214" title="1 of 2 branches missed.">                    if (job.getImage() != null) {  // Use getter</span>
+<span class="fc" id="L215">                        output.append(&quot;        image: &quot;).append(job.getImage()).append(&quot;\n&quot;);  // Use getter</span>
+                    }
+                    
+                    // Script (8 spaces indentation)
+<span class="pc bpc" id="L219" title="1 of 2 branches missed.">                    if (job.getScript() != null) {  // Use getter</span>
+<span class="fc" id="L220">                        output.append(&quot;        script:\n&quot;);</span>
+<span class="fc bfc" id="L221" title="All 2 branches covered.">                        if (job.getScript() instanceof String) {  // Use getter</span>
+                            // Single command as string
+<span class="fc" id="L223">                            output.append(&quot;        - &quot;).append(job.getScript()).append(&quot;\n&quot;);  // Use getter</span>
+<span class="pc bpc" id="L224" title="1 of 2 branches missed.">                        } else if (job.getScript() instanceof List) {  // Use getter</span>
+                            // Multiple commands as list
+                            @SuppressWarnings(&quot;unchecked&quot;)
+<span class="fc" id="L227">                            List&lt;String&gt; scripts = (List&lt;String&gt;) job.getScript();  // Use getter</span>
+<span class="fc bfc" id="L228" title="All 2 branches covered.">                            for (String scriptLine : scripts) {</span>
+<span class="fc" id="L229">                                output.append(&quot;        - &quot;).append(scriptLine).append(&quot;\n&quot;);</span>
+<span class="fc" id="L230">                            }</span>
+                        }
+                    }
+<span class="fc" id="L233">                }</span>
+            }
+<span class="fc" id="L235">        }</span>
+        
+<span class="fc" id="L237">        System.out.print(output.toString());</span>
+<span class="fc" id="L238">    }</span>
+    
+    /**
+ * Helper class to store job information for execution planning.
+ * Encapsulates job details with proper accessor methods.
+ */
+private static class JobInfo {
+    private String name;
+    private String stage;
+    private String image;
+    private Object script;
+    
+    /**
+     * Gets the job name.
+     * @return the job name
+     */
+    public String getName() {
+<span class="fc" id="L255">        return name;</span>
+    }
+    
+    /**
+     * Sets the job name.
+     * @param name the job name to set
+     */
+    public void setName(String name) {
+<span class="fc" id="L263">        this.name = name;</span>
+<span class="fc" id="L264">    }</span>
+    
+    /**
+     * Gets the stage this job belongs to.
+     * @return the stage name
+     */
+    public String getStage() {
+<span class="nc" id="L271">        return stage;</span>
+    }
+    
+    /**
+     * Sets the stage for this job.
+     * @param stage the stage name to set
+     */
+    public void setStage(String stage) {
+<span class="fc" id="L279">        this.stage = stage;</span>
+<span class="fc" id="L280">    }</span>
+    
+    /**
+     * Gets the Docker image for this job.
+     * @return the Docker image name
+     */
+    public String getImage() {
+<span class="fc" id="L287">        return image;</span>
+    }
+    
+    /**
+     * Sets the Docker image for this job.
+     * @param image the Docker image name to set
+     */
+    public void setImage(String image) {
+<span class="fc" id="L295">        this.image = image;</span>
+<span class="fc" id="L296">    }</span>
+    
+    /**
+     * Gets the script commands for this job.
+     * @return the script commands as String or List
+     */
+    public Object getScript() {
+<span class="fc" id="L303">        return script;</span>
+    }
+    
+    /**
+     * Sets the script commands for this job.
+     * @param script the script commands to set
+     */
+    public void setScript(Object script) {
+<span class="fc" id="L311">        this.script = script;</span>
+<span class="fc" id="L312">    }</span>
+}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.10.202304240956</span></div></body></html>

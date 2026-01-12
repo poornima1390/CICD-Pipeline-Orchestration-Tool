@@ -1,0 +1,17 @@
+pipeline:
+  name: test-pipeline
+  description: Test pipeline for validation
+
+stages:
+  - build
+  - test
+
+compile:
+  stage: build
+  image: gradle:jdk21
+  script: gradle build
+
+unittests:
+  stage: test
+  image: gradle:jdk21
+  script: gradle test

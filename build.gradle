@@ -1,0 +1,116 @@
+plugins {
+    id 'java'
+    id 'jacoco'
+    id 'checkstyle'
+    id 'com.github.spotbugs' version '6.0.0'
+}
+
+subprojects {
+
+    apply plugin: 'java'
+    apply plugin: 'jacoco'
+    apply plugin: 'checkstyle'
+    apply plugin: 'com.github.spotbugs'
+
+    group = "com.example.cicd"
+    version = "1.0.0"
+
+    java {
+        toolchain {
+            languageVersion = JavaLanguageVersion.of(17)
+        }
+    }
+
+    repositories {
+        mavenCentral()
+    }
+
+    dependencies {
+        testImplementation 'org.junit.jupiter:junit-jupiter:5.10.0'
+    }
+
+    test {
+        useJUnitPlatform()
+    }
+
+    // ---------- Integration Test Source Set ----------
+    sourceSets {
+        integrationTest {
+            java.srcDir file("src/integrationTest/java")
+            resources.srcDir file("src/integrationTest/resources")
+            compileClasspath += sourceSets.main.output + configurations.testRuntimeClasspath
+            runtimeClasspath += output + compileClasspath
+        }
+    }
+
+    configurations {
+        integrationTestImplementation.extendsFrom testImplementation
+        integrationTestRuntimeOnly.extendsFrom testRuntimeOnly
+    }
+
+    task integrationTest(type: Test) {
+        description = "Runs integration tests."
+        group = "verification"
+        useJUnitPlatform()
+        testClassesDirs = sourceSets.integrationTest.output.classesDirs
+        classpath = sourceSets.integrationTest.runtimeClasspath
+        shouldRunAfter test
+    }
+
+    // ------------- JaCoCo Coverage -------------
+    jacocoTestReport {
+        dependsOn test
+        reports {
+            xml.required = true
+            html.required = true
+        }
+    }
+
+    jacocoTestCoverageVerification {
+        violationRules {
+            rule {
+                limit {
+                    minimum = 0.70
+                }
+            }
+        }
+    }
+
+    check.dependsOn integrationTest
+    check.dependsOn jacocoTestReport
+    check.dependsOn jacocoTestCoverageVerification
+
+    // ------------- Checkstyle -----------------
+    checkstyle {
+        toolVersion = '10.12.4'
+        configFile = file("$rootDir/config/checkstyle/checkstyle.xml")
+    }
+
+    tasks.withType(Checkstyle).configureEach {
+        reports {
+            xml.required = false
+            html.required = true
+        }
+    }
+
+    // ------------- SpotBugs --------------------
+    spotbugs {
+        ignoreFailures = false
+        effort = 'max'
+        reportLevel = 'default'
+    }
+
+    tasks.withType(com.github.spotbugs.snom.SpotBugsTask).configureEach {
+        reports {
+            html.required = true
+            xml.required = false
+        }
+    }
+
+    // ----------- Javadoc -----------------------
+    javadoc {
+        options.memberLevel = JavadocMemberLevel.PROTECTED
+        options.addStringOption("Xdoclint:none", "-quiet")
+    }
+
+}

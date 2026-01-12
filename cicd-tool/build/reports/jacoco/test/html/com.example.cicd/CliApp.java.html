@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CliApp.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">cicd-tool</a> &gt; <a href="index.source.html" class="el_package">com.example.cicd</a> &gt; <span class="el_source">CliApp.java</span></div><h1>CliApp.java</h1><pre class="source lang-java linenums">package com.example.cicd;
+
+import picocli.CommandLine;
+import picocli.CommandLine.Command;
+import com.example.cicd.commands.VerifyCommand;
+import com.example.cicd.commands.DryRunCommand;
+import com.example.cicd.commands.ReportCommand;
+import com.example.cicd.commands.RunCommand;
+
+@Command(
+    name = &quot;cicd&quot;,
+    description = &quot;Custom CI/CD System&quot;,
+    mixinStandardHelpOptions = true,
+    version = &quot;1.0.0&quot;,
+    subcommands = {
+        VerifyCommand.class,
+        DryRunCommand.class,
+        RunCommand.class,
+        ReportCommand.class
+        
+    }
+)
+<span class="fc" id="L23">public class CliApp implements Runnable {</span>
+    
+    @Override
+    public void run() {
+        
+<span class="fc" id="L28">        new CommandLine(this).usage(System.out);</span>
+<span class="fc" id="L29">    }</span>
+    
+    public static void main(String[] args) {
+<span class="nc" id="L32">        int exitCode = new CommandLine(new CliApp()).execute(args);</span>
+<span class="nc" id="L33">        System.exit(exitCode);</span>
+<span class="nc" id="L34">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.10.202304240956</span></div></body></html>

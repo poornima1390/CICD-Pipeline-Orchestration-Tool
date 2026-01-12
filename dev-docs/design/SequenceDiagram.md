@@ -1,0 +1,1 @@
+![Another local image](SequenceDiagram.png)

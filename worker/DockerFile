@@ -1,0 +1,7 @@
+FROM eclipse-temurin:17-jre
+
+COPY worker/build/libs/worker-1.0.0.jar worker-1.0.0.jar
+
+EXPOSE 8081
+
+ENTRYPOINT ["java", "-jar", "worker-1.0.0.jar"]

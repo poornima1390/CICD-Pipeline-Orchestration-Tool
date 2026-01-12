@@ -1,0 +1,23 @@
+pipeline:
+  name: circular-pipeline
+
+stages:
+  - test
+
+job1:
+  stage: test
+  image: alpine:latest
+  needs: [job3]  # job1 depends on job3
+  script: echo "job1"
+
+job2:
+  stage: test
+  image: alpine:latest
+  needs: [job1]  # job2 depends on job1
+  script: echo "job2"
+
+job3:
+  stage: test
+  image: alpine:latest
+  needs: [job2]  # job3 depends on job2
+  script: echo "job3"

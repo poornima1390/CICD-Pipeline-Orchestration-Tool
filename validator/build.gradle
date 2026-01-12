@@ -1,0 +1,242 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id "signing"
+}
+
+group = 'io.github.poornima1390'
+version = '1.0.1'
+base {
+    archivesName = 'validator'
+}
+
+
+repositories {
+    mavenCentral()
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            from components.java
+            artifactId = 'validator'
+
+            pom {
+                name = "CI/CD Pipeline Validator"
+                description = "A shared YAML validator used by CLI and Worker"
+                url = "https://github.com/CS7580-SEA-2025/te-cicd.git"
+
+                licenses {
+                    license {
+                        name = "MIT License"
+                        url = "https://opensource.org/licenses/MIT"
+                    }
+                }
+
+                developers {
+                    developer {
+                        id = "poornima1390"
+                        name = "Poornima R"
+                        email = "poornimar139@gmail.com"
+                    }
+                }
+
+                scm {
+                    connection = "scm:git:git://github.com/CS7580-SEA-2025/te-cicd.git"
+                    developerConnection = "scm:git:ssh://github.com/CS7580-SEA-2025/te-cicd.git"
+                    url = "https://github.com/CS7580-SEA-2025/te-cicd.git"
+                }
+            }
+        }
+    }
+    repositories {
+        mavenLocal()
+        maven {
+            name = "OSSRH"
+            url = uri("https://s01.oss.sonatype.org/service/local/staging/deploy/maven2/")
+            credentials {
+                username = findProperty("ossrhUsername")
+                password = findProperty("ossrhPassword")
+            }
+        }
+    }
+}
+
+signing {
+    sign publishing.publications.mavenJava
+}
+
+
+dependencies {
+    implementation 'org.yaml:snakeyaml:2.2'
+    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.0'
+    testImplementation 'org.junit.jupiter:junit-jupiter-params:5.10.0'
+    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.10.0'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.0'
+}
+
+test {
+    useJUnitPlatform()
+    
+    finalizedBy jacocoTestReport
+}
+
+// ========== CHECKSTYLE CONFIGURATION ==========
+checkstyle {
+    toolVersion = '10.12.1'
+    configFile = file("config/checkstyle/checkstyle.xml")
+    ignoreFailures = false
+}
+
+// ========== JACOCO COVERAGE CONFIGURATION ==========
+jacoco {
+    toolVersion = "0.8.10"
+}
+
+jacocoTestReport {
+    dependsOn test
+    reports {
+        xml.required = true
+        html.required = true
+    }
+}
+
+jacocoTestCoverageVerification {
+    violationRules {
+        rule {
+            limit {
+                minimum = 0.70
+            }
+        }
+    }
+}
+
+// ========== SPOTBUGS CONFIGURATION (Minimal) ==========
+spotbugs {
+    toolVersion = '4.7.3'
+
+    ignoreFailures = false
+    reportsDir = file("$buildDir/reports/spotbugs")
+}
+
+tasks.withType(com.github.spotbugs.snom.SpotBugsTask).configureEach {
+    // Skip analysis inside CI / Docker
+    enabled = !System.getenv().containsKey("CI_DOCKER")
+}
+
+
+
+// ========== JAVADOC CONFIGURATION ==========
+javadoc {
+    options {
+        encoding = 'UTF-8'
+        charSet = 'UTF-8'
+        docEncoding = 'UTF-8'
+        links = [
+            'https://docs.oracle.com/en/java/javase/17/docs/api/'
+        ]
+        addBooleanOption('Xdoclint:all,-missing', true)
+        addBooleanOption('html5', true)
+    }
+    title = "CI/CD Tool API Documentation"
+    destinationDir = file("$buildDir/docs/javadoc")
+}
+
+// ========== TASK DEPENDENCIES ==========
+check.dependsOn jacocoTestCoverageVerification
+
+// Task to run SpotBugs specifically
+tasks.register('spotbugsAll') {
+    dependsOn 'spotbugsMain', 'spotbugsTest'
+    group = 'verification'
+    description = 'Run SpotBugs analysis on both main and test source sets'
+}
+
+tasks.register("printReports") {
+    def javadocDir = layout.buildDirectory.dir("docs/javadoc")
+    def checkstyleFile = layout.buildDirectory.file("reports/checkstyle/main.html")
+    def spotbugsFile = layout.buildDirectory.file("reports/spotbugs/main.html")
+    def jacocoHtmlFile = layout.buildDirectory.file("reports/jacoco/test/html/index.html")
+    def jacocoXmlFile = layout.buildDirectory.file("reports/jacoco/test/jacocoTestReport.xml")
+    dependsOn("check", "jacocoTestReport", "spotbugsMain", "spotbugsTest", "javadoc")
+
+    doLast {
+
+        println "\n=============================================="
+        println "              CI/CD REPORTS SUMMARY           "
+        println "=============================================="
+
+        // -------- Javadoc ----------
+        def javadocPath = javadocDir.get().asFile
+        def javadocLink = javadocPath.exists() ?
+                "file://${javadocPath}/index.html" : "NOT GENERATED"
+
+        // -------- Checkstyle -------
+        def checkstyleHtml = checkstyleFile.get().asFile
+        def checkstyleLink = checkstyleHtml.exists() ?
+                "file://${checkstyleHtml.absolutePath}" : "NOT GENERATED"
+
+        // -------- SpotBugs ---------
+        def spotbugsHtml = spotbugsFile.get().asFile
+        def spotbugsLink = spotbugsHtml.exists() ?
+                "file://${spotbugsHtml.absolutePath}" : "NOT GENERATED"
+
+        // -------- Jacoco HTML ------
+        def jacocoHtml = jacocoHtmlFile.get().asFile
+        def jacocoHtmlLink = jacocoHtml.exists() ?
+                "file://${jacocoHtml.absolutePath}" : "NOT GENERATED"
+
+        // ======================
+        // Java-only Jacoco parser
+        // ======================
+        def parseJacocoCoverage = { File jacocoXml ->
+            try {
+                def dbf = javax.xml.parsers.DocumentBuilderFactory.newInstance()
+                dbf.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+                dbf.setFeature("http://xml.org/sax/features/external-general-entities", false)
+                dbf.setFeature("http://xml.org/sax/features/external-parameter-entities", false)
+                dbf.setExpandEntityReferences(false)
+                dbf.setXIncludeAware(false)
+
+                javax.xml.parsers.DocumentBuilder db = dbf.newDocumentBuilder()
+                org.w3c.dom.Document doc = db.parse(jacocoXml)
+
+                def counters = doc.getElementsByTagName("counter")
+
+                double covered = 0
+                double missed = 0
+
+                for (int i = 0; i < counters.getLength(); i++) {
+                    def node = counters.item(i)
+                    def attrs = node.getAttributes()
+
+                    def type = attrs.getNamedItem("type")?.textContent
+                    if (type == "INSTRUCTION") {
+                        missed += attrs.getNamedItem("missed").textContent.toDouble()
+                        covered += attrs.getNamedItem("covered").textContent.toDouble()
+                    }
+                }
+
+                if (covered + missed == 0) return 0.0
+                return covered / (covered + missed)
+
+            } catch (Exception ex) {
+                return "ERROR: ${ex.message}"
+            }
+        }
+
+        // -------- Jacoco XML -------
+        def jacocoXml = jacocoXmlFile.get().asFile
+        def coverage = jacocoXml.exists() ?
+                parseJacocoCoverage(jacocoXml) : "NOT GENERATED"
+
+        println "📘 Javadoc:              ${javadocLink}"
+        println "✔ Checkstyle:            ${checkstyleLink}"
+        println "🐞 SpotBugs:             ${spotbugsLink}"
+        println "🧪 Jacoco HTML:          ${jacocoHtmlLink}"
+        println "📊 Code Coverage:        ${coverage}"
+        println "=============================================="
+    }
+}
+
+build.finalizedBy printReports

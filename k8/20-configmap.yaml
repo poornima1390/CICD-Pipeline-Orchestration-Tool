@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cicd-config
+  namespace: cicd
+data:
+  SPRING_PROFILES_ACTIVE: "k8s"
+
+  SPRING_DATASOURCE_URL: "jdbc:mysql://mysql.cicd.svc.cluster.local:3306/cicd?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+  SPRING_JPA_HIBERNATE_DDL_AUTO: "update"
+  SPRING_JPA_DATABASE_PLATFORM: "org.hibernate.dialect.MySQL8Dialect"
+  SPRING_JPA_SHOW_SQL: "false"
+
+  WORKER_URL: "http://host.minikube.internal:9090"
+  SERVER_PORT: "8080"
+
+  CICD_WORKSPACE_DIR: "/opt/cicd/workspace"
+  CICD_PROJECT_ROOT: "/workspace"

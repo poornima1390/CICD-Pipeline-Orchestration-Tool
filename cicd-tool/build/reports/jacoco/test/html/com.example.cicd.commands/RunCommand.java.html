@@ -1,0 +1,362 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RunCommand.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">cicd-tool</a> &gt; <a href="index.source.html" class="el_package">com.example.cicd.commands</a> &gt; <span class="el_source">RunCommand.java</span></div><h1>RunCommand.java</h1><pre class="source lang-java linenums">package com.example.cicd.commands;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import okhttp3.MediaType;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.RequestBody;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
+import picocli.CommandLine.Command;
+import picocli.CommandLine.Option;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.TimeUnit;
+
+import org.eclipse.jgit.lib.ObjectId;
+import org.eclipse.jgit.lib.Repository;
+import org.eclipse.jgit.storage.file.FileRepositoryBuilder;
+
+/**
+ * Executes a CI/CD pipeline through the remote server.
+ * This command validates local Git state before dispatching
+ * the request as required by the specification.
+ *
+ * Rules:
+ * 1) Exactly one of --name or --file must be passed.
+ * 2) If --branch is provided, it must match the currently checked-out Git branch.
+ * 3) If --branch is NOT provided, the effective branch = &quot;main&quot;,
+ *    and the CLI verifies that the local branch is &quot;main&quot;.
+ * 4) If --commit is provided, it must match the current commit hash.
+ * 5) If --commit is NOT provided, the effective commit = current HEAD commit.
+ * 6) The effective branch/commit values are sent to the server.
+ */
+@Command(name = &quot;run&quot;, description = &quot;Execute a CI/CD pipeline remotely.&quot;)
+<span class="fc" id="L40">public class RunCommand implements Runnable {</span>
+
+    @Option(names = &quot;--name&quot;, description = &quot;Pipeline name&quot;, required = false)
+    private String name;
+
+    @Option(names = &quot;--file&quot;, description = &quot;Pipeline YAML file path&quot;, required = false)
+    private String file;
+
+    @Option(names = &quot;--branch&quot;, description = &quot;Git branch to validate against&quot;, required = false)
+    private String branch;   // raw user input (may be null)
+
+    @Option(names = &quot;--commit&quot;, description = &quot;Git commit hash to validate against&quot;, required = false)
+    private String commit;   // raw user input (may be null)
+
+<span class="fc" id="L54">    private static String SERVER_URL = &quot;http://localhost:8080/api/run&quot;;</span>
+<span class="fc" id="L55">    private static final MediaType JSON = MediaType.parse(&quot;application/json&quot;);</span>
+
+    // Package-private for tests to override the server URL (uses same format as default)
+    static void setServerUrl(String url) {
+<span class="fc" id="L59">        SERVER_URL = url;</span>
+<span class="fc" id="L60">    }</span>
+
+    @Override
+    public void run() {
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        if (!validateExclusiveFlags()) {</span>
+<span class="fc" id="L65">            return;</span>
+        }
+
+        // 1. Resolve local Git state
+<span class="fc" id="L69">        String localBranch = resolveLocalBranch();</span>
+<span class="fc" id="L70">        String localCommit = resolveLocalCommit();</span>
+
+        // 2. Compute EFFECTIVE branch/commit according to the spec
+        //    - default branch = &quot;main&quot; when --branch is not provided
+        //    - default commit = local HEAD when --commit is not provided
+        String effectiveBranch =
+<span class="pc bpc" id="L76" title="3 of 4 branches missed.">                (branch != null &amp;&amp; !branch.isBlank()) ? branch : &quot;main&quot;;</span>
+        String effectiveCommit =
+<span class="pc bpc" id="L78" title="3 of 4 branches missed.">                (commit != null &amp;&amp; !commit.isBlank()) ? commit : localCommit;</span>
+
+        // 3. Validate Git state against these effective values
+<span class="pc bpc" id="L81" title="1 of 2 branches missed.">        if (!validateGitState(localBranch, localCommit, effectiveBranch, effectiveCommit)) {</span>
+<span class="nc" id="L82">            return;</span>
+        }
+
+        // 4. Read pipeline YAML (for --file mode)
+<span class="fc" id="L86">        String pipelineYaml = &quot;&quot;;</span>
+<span class="fc bfc" id="L87" title="All 2 branches covered.">        if (file != null) {</span>
+            try {
+<span class="fc" id="L89">                pipelineYaml = java.nio.file.Files.readString(</span>
+<span class="fc" id="L90">                        java.nio.file.Paths.get(file),</span>
+                        java.nio.charset.StandardCharsets.UTF_8);
+<span class="fc" id="L92">            } catch (IOException e) {</span>
+<span class="fc" id="L93">                System.err.println(&quot;Failed to read pipeline file: &quot; + e.getMessage());</span>
+<span class="fc" id="L94">                return;</span>
+<span class="fc" id="L95">            }</span>
+        }
+
+        // Prepare YAML as a JSON string value (properly quoted/escaped)
+        String pipelineYamlJson;
+        try {
+<span class="fc" id="L101">            pipelineYamlJson = new ObjectMapper().writeValueAsString(pipelineYaml);</span>
+<span class="nc" id="L102">        } catch (Exception e) {</span>
+<span class="nc" id="L103">            System.err.println(&quot;Failed to serialize pipeline YAML: &quot; + e.getMessage());</span>
+<span class="nc" id="L104">            return;</span>
+<span class="fc" id="L105">        }</span>
+
+        // 5. Decide pipelineName:
+        //    - if --name is provided → use name
+        //    - if --file is provided → use file basename without extension
+        String pipelineNameValue;
+<span class="fc bfc" id="L111" title="All 2 branches covered.">        if (name != null) {</span>
+<span class="fc" id="L112">            pipelineNameValue = name;</span>
+<span class="pc bpc" id="L113" title="1 of 2 branches missed.">        } else if (file != null) {</span>
+<span class="fc" id="L114">            File f = new File(file);</span>
+<span class="fc" id="L115">            String base = f.getName();</span>
+<span class="fc" id="L116">            int dot = base.lastIndexOf('.');</span>
+<span class="pc bpc" id="L117" title="1 of 2 branches missed.">            pipelineNameValue = (dot &gt; 0) ? base.substring(0, dot) : base;</span>
+<span class="fc" id="L118">        } else {</span>
+            // Should not happen due to validateExclusiveFlags, but be safe
+<span class="nc" id="L120">            pipelineNameValue = &quot;&quot;;</span>
+        }
+
+<span class="fc" id="L123">        String projectRoot = new File(System.getProperty(&quot;user.dir&quot;)).getAbsolutePath();</span>
+
+        // 6. Build JSON payload using EFFECTIVE branch &amp; commit
+<span class="fc" id="L126">        String jsonPayload = String.format(</span>
+                &quot;{ \&quot;pipelineName\&quot;: \&quot;%s\&quot;, &quot; +
+                        &quot;\&quot;pipelineYaml\&quot;: %s, &quot; +
+                        &quot;\&quot;branch\&quot;: \&quot;%s\&quot;, &quot; +
+                        &quot;\&quot;commit\&quot;: \&quot;%s\&quot;, &quot; +
+                        &quot;\&quot;projectRoot\&quot;: \&quot;%s\&quot; }&quot;,
+                pipelineNameValue,
+                pipelineYamlJson,
+                effectiveBranch,
+                effectiveCommit,
+                projectRoot
+        );
+
+<span class="fc" id="L139">        OkHttpClient client = new OkHttpClient.Builder()</span>
+<span class="fc" id="L140">                .connectTimeout(30, TimeUnit.SECONDS)</span>
+<span class="fc" id="L141">                .writeTimeout(60, TimeUnit.SECONDS)</span>
+<span class="fc" id="L142">                .readTimeout(10, TimeUnit.MINUTES)</span>
+<span class="fc" id="L143">                .build();</span>
+
+        try {
+<span class="fc" id="L146">            Request request = new Request.Builder()</span>
+<span class="fc" id="L147">                    .url(SERVER_URL)</span>
+<span class="fc" id="L148">                    .post(RequestBody.create(jsonPayload, JSON))</span>
+<span class="fc" id="L149">                    .build();</span>
+
+<span class="fc" id="L151">            try (Response response = client.newCall(request).execute()) {</span>
+<span class="pc bpc" id="L152" title="1 of 2 branches missed.">                if (response == null) {</span>
+<span class="nc" id="L153">                    System.err.println(&quot;Null response from server.&quot;);</span>
+<span class="nc" id="L154">                    return;</span>
+                }
+
+<span class="fc" id="L157">                ResponseBody respBody = response.body();</span>
+<span class="pc bpc" id="L158" title="1 of 2 branches missed.">                if (respBody == null) {</span>
+<span class="nc" id="L159">                    System.err.println(&quot;Empty response body.&quot;);</span>
+<span class="nc" id="L160">                    return;</span>
+                }
+
+<span class="fc" id="L163">                String responseText = respBody.string();</span>
+<span class="fc" id="L164">                ObjectMapper mapper = new ObjectMapper();</span>
+<span class="fc" id="L165">                JsonNode root = mapper.readTree(responseText);</span>
+
+<span class="pc bpc" id="L167" title="1 of 2 branches missed.">                if (response.isSuccessful()) {</span>
+<span class="fc" id="L168">                    System.out.println(&quot;Pipeline triggered successfully.&quot;);</span>
+<span class="fc" id="L169">                    System.out.println(responseText);</span>
+
+<span class="pc bpc" id="L171" title="1 of 2 branches missed.">                    if (root.has(&quot;runId&quot;)) {</span>
+<span class="fc" id="L172">                        String runId = root.get(&quot;runId&quot;).asText();</span>
+<span class="fc" id="L173">                        pollStatus(runId, 60, 5000);</span>
+<span class="fc" id="L174">                    }</span>
+                } else {
+<span class="nc" id="L176">                    System.err.println(&quot;Server error: &quot; + response.code());</span>
+<span class="nc" id="L177">                    System.err.println(responseText);</span>
+                }
+<span class="nc bnc" id="L179" title="All 4 branches missed.">            }</span>
+<span class="fc" id="L180">        } catch (IOException e) {</span>
+<span class="fc" id="L181">            System.err.println(&quot;Connection error: &quot; + e.getMessage());</span>
+<span class="fc" id="L182">        }</span>
+<span class="fc" id="L183">    }</span>
+
+    /**
+     * Ensures that exactly one of --name or --file is provided.
+     */
+    private boolean validateExclusiveFlags() {
+<span class="fc bfc" id="L189" title="All 2 branches covered.">        boolean hasName = (name != null);</span>
+<span class="fc bfc" id="L190" title="All 2 branches covered.">        boolean hasFile = (file != null);</span>
+
+<span class="fc bfc" id="L192" title="All 2 branches covered.">        if (hasName == hasFile) {</span>
+<span class="fc" id="L193">            System.err.println(&quot;You must provide exactly one of --name or --file.&quot;);</span>
+<span class="fc" id="L194">            return false;</span>
+        }
+<span class="fc" id="L196">        return true;</span>
+    }
+
+    /**
+     * Validates local Git state based on spec:
+     * - effectiveBranch = CLI --branch or &quot;main&quot; if omitted; must match local branch
+     * - effectiveCommit = CLI --commit or local HEAD if omitted; must match local commit
+     */
+    private boolean validateGitState(String localBranch,
+                                     String localCommit,
+                                     String effectiveBranch,
+                                     String effectiveCommit) {
+
+        // Branch must always match effectiveBranch
+<span class="fc bfc" id="L210" title="All 2 branches covered.">        if (!effectiveBranch.equals(localBranch)) {</span>
+<span class="fc" id="L211">            System.err.println(&quot;Branch mismatch.&quot;);</span>
+<span class="fc" id="L212">            System.err.println(&quot;  Local:    &quot; + localBranch);</span>
+<span class="fc" id="L213">            System.err.println(&quot;  Expected: &quot; + effectiveBranch);</span>
+<span class="fc" id="L214">            return false;</span>
+        }
+
+        // Commit must always match effectiveCommit (even if it's defaulted)
+<span class="fc bfc" id="L218" title="All 2 branches covered.">        if (!effectiveCommit.equals(localCommit)) {</span>
+<span class="fc" id="L219">            System.err.println(&quot;Commit mismatch.&quot;);</span>
+<span class="fc" id="L220">            System.err.println(&quot;  Local:    &quot; + localCommit);</span>
+<span class="fc" id="L221">            System.err.println(&quot;  Expected: &quot; + effectiveCommit);</span>
+<span class="fc" id="L222">            return false;</span>
+        }
+
+<span class="fc" id="L225">        return true;</span>
+    }
+
+    /**
+     * Executes a shell command and returns trimmed output.
+     * (Currently unused for Git; JGit is preferred.)
+     */
+    private String exec(String... cmd) {
+        try {
+<span class="fc" id="L234">            Process process = new ProcessBuilder(cmd)</span>
+<span class="fc" id="L235">                    .directory(new File(System.getProperty(&quot;user.dir&quot;)))</span>
+<span class="fc" id="L236">                    .start();</span>
+
+<span class="fc" id="L238">            try (BufferedReader reader =</span>
+                         new BufferedReader(new InputStreamReader(
+<span class="fc" id="L240">                                 process.getInputStream(),</span>
+                                 StandardCharsets.UTF_8))) {
+<span class="fc" id="L242">                process.waitFor();</span>
+<span class="fc" id="L243">                return reader.readLine();</span>
+            }
+<span class="nc" id="L245">        } catch (IOException | InterruptedException e) {</span>
+<span class="nc" id="L246">            Thread.currentThread().interrupt();</span>
+<span class="nc" id="L247">            return &quot;&quot;;</span>
+        }
+    }
+
+    /**
+     * Opens the Git repository located at or above the current working directory.
+     */
+    private Repository openRepository() {
+        try {
+<span class="fc" id="L256">            FileRepositoryBuilder builder = new FileRepositoryBuilder();</span>
+<span class="fc" id="L257">            return builder</span>
+<span class="fc" id="L258">                    .findGitDir(new File(System.getProperty(&quot;user.dir&quot;)))</span>
+<span class="fc" id="L259">                    .readEnvironment()</span>
+<span class="fc" id="L260">                    .build();</span>
+<span class="nc" id="L261">        } catch (IOException e) {</span>
+<span class="nc" id="L262">            System.err.println(&quot;Unable to open Git repository: &quot; + e.getMessage());</span>
+<span class="nc" id="L263">            return null;</span>
+        }
+    }
+
+    /**
+     * Resolves the currently checked-out Git branch using JGit.
+     */
+    private String resolveLocalBranch() {
+<span class="fc" id="L271">        Repository repo = openRepository();</span>
+<span class="pc bpc" id="L272" title="1 of 2 branches missed.">        if (repo == null) {</span>
+<span class="nc" id="L273">            return &quot;&quot;;</span>
+        }
+
+        try {
+<span class="fc" id="L277">            String fullBranch = repo.getBranch();</span>
+
+<span class="pc bpc" id="L279" title="1 of 2 branches missed.">            if (fullBranch == null) {</span>
+<span class="nc" id="L280">                return &quot;&quot;;</span>
+            }
+
+<span class="fc" id="L283">            return fullBranch.trim();</span>
+
+<span class="nc" id="L285">        } catch (IOException e) {</span>
+<span class="nc" id="L286">            return &quot;&quot;;</span>
+        }
+    }
+
+    /**
+     * Resolves the current commit hash using JGit.
+     */
+    private String resolveLocalCommit() {
+<span class="fc" id="L294">        Repository repo = openRepository();</span>
+<span class="pc bpc" id="L295" title="1 of 2 branches missed.">        if (repo == null) {</span>
+<span class="nc" id="L296">            return &quot;&quot;;</span>
+        }
+
+        try {
+<span class="fc" id="L300">            ObjectId head = repo.resolve(&quot;HEAD&quot;);</span>
+<span class="pc bpc" id="L301" title="1 of 2 branches missed.">            return head == null ? &quot;&quot; : head.getName().trim();</span>
+<span class="nc" id="L302">        } catch (IOException e) {</span>
+<span class="nc" id="L303">            return &quot;&quot;;</span>
+        }
+    }
+
+    /**
+     * Polls server for run completion.
+     */
+    public void pollStatus(String runId, int maxPolls, int intervalMs) {
+<span class="fc" id="L311">        OkHttpClient client = new OkHttpClient();</span>
+<span class="fc" id="L312">        ObjectMapper mapper = new ObjectMapper();</span>
+
+<span class="fc" id="L314">        System.out.println(&quot;Waiting for pipeline &quot; + runId + &quot;...&quot;);</span>
+
+<span class="fc bfc" id="L316" title="All 2 branches covered.">        for (int i = 0; i &lt; maxPolls; i++) {</span>
+            try {
+<span class="fc" id="L318">                String statusUrl = SERVER_URL + &quot;/&quot; + runId + &quot;/status&quot;;</span>
+<span class="fc" id="L319">                Request req = new Request.Builder()</span>
+<span class="fc" id="L320">                        .url(statusUrl)</span>
+<span class="fc" id="L321">                        .get()</span>
+<span class="fc" id="L322">                        .build();</span>
+
+<span class="fc" id="L324">                try (Response resp = client.newCall(req).execute()) {</span>
+
+<span class="pc bpc" id="L326" title="1 of 2 branches missed.">                    if (resp == null) {</span>
+<span class="nc" id="L327">                        Thread.sleep(intervalMs);</span>
+<span class="nc" id="L328">                        continue;</span>
+                    }
+
+<span class="fc" id="L331">                    ResponseBody body = resp.body();</span>
+<span class="pc bpc" id="L332" title="1 of 2 branches missed.">                    if (body == null) {</span>
+<span class="nc" id="L333">                        Thread.sleep(intervalMs);</span>
+<span class="nc" id="L334">                        continue;</span>
+                    }
+
+<span class="fc" id="L337">                    String json = body.string();</span>
+<span class="fc" id="L338">                    JsonNode root = mapper.readTree(json);</span>
+
+<span class="fc" id="L340">                    JsonNode statusNode = root.get(&quot;status&quot;);</span>
+<span class="pc bpc" id="L341" title="1 of 2 branches missed.">                    String status = statusNode != null ? statusNode.asText() : &quot;UNKNOWN&quot;;</span>
+
+<span class="fc" id="L343">                    System.out.println(&quot;Status: &quot; + status);</span>
+
+<span class="pc bpc" id="L345" title="1 of 4 branches missed.">                    if (&quot;SUCCESS&quot;.equals(status) || &quot;FAILED&quot;.equals(status)) {</span>
+<span class="fc" id="L346">                        System.out.println(&quot;Final Result:&quot;);</span>
+<span class="fc" id="L347">                        System.out.println(json);</span>
+<span class="fc" id="L348">                        return;</span>
+                    }
+<span class="pc bpc" id="L350" title="5 of 6 branches missed.">                }</span>
+
+<span class="fc" id="L352">                Thread.sleep(intervalMs);</span>
+
+<span class="nc" id="L354">            } catch (IOException | InterruptedException e) {</span>
+<span class="nc" id="L355">                return;</span>
+<span class="fc" id="L356">            }</span>
+        }
+
+<span class="fc" id="L359">        System.out.println(&quot;Timeout waiting for result.&quot;);</span>
+<span class="fc" id="L360">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.10.202304240956</span></div></body></html>

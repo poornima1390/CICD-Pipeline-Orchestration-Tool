@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.cicd.commands.RunCommandTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2025-12-01T07:07:20.269Z" hostname="MacBook-Air-2.local" time="6.487">
+  <properties/>
+  <testcase name="testPollStatusReturnsOnInvalidJson()" classname="com.example.cicd.commands.RunCommandTest" time="0.321"/>
+  <testcase name="testExecEcho()" classname="com.example.cicd.commands.RunCommandTest" time="0.022"/>
+  <testcase name="testRunServerErrorPrintsServerError()" classname="com.example.cicd.commands.RunCommandTest" time="0.748"/>
+  <testcase name="testRunFileReadFailure()" classname="com.example.cicd.commands.RunCommandTest" time="0.037"/>
+  <testcase name="testValidateExclusiveFlagsBothProvided()" classname="com.example.cicd.commands.RunCommandTest" time="0.002"/>
+  <testcase name="testRunExitsWhenNeitherNameNorFileProvided()" classname="com.example.cicd.commands.RunCommandTest" time="0.001"/>
+  <testcase name="testResolveLocalBranchAndCommitWithTempGitRepo()" classname="com.example.cicd.commands.RunCommandTest" time="0.027"/>
+  <testcase name="testValidateExclusiveFlagsNameOnly()" classname="com.example.cicd.commands.RunCommandTest" time="0.001"/>
+  <testcase name="testRunFileModeSuccessAndPolls()" classname="com.example.cicd.commands.RunCommandTest" time="5.103"/>
+  <testcase name="testPollStatusFindsSuccess()" classname="com.example.cicd.commands.RunCommandTest" time="0.188"/>
+  <testcase name="testValidateGitStateMatchesAndMismatches()" classname="com.example.cicd.commands.RunCommandTest" time="0.003"/>
+  <testcase name="testOpenRepositoryReturnsNullWhenNoRepo()" classname="com.example.cicd.commands.RunCommandTest" time="0.004"/>
+  <testcase name="testResolveLocalBranchAndCommitWhenNoRepo()" classname="com.example.cicd.commands.RunCommandTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+You must provide exactly one of --name or --file.
+Branch mismatch.
+  Local:    feature
+  Expected: main
+Commit mismatch.
+  Local:    abcd
+  Expected: deadbeef
+]]></system-err>
+</testsuite>

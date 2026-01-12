@@ -1,0 +1,19 @@
+pipeline:
+  name: incorrect_types_pipeline
+  description: Invalid pipeline for testing
+
+stages:
+  - 123  
+  - true
+  - build  
+
+compile:
+  stage: 789  # Stage should be string, not number
+  image: gradle:jdk21 
+  script: test
+
+test-job:
+  stage: test
+  image: gradle:jdk21
+  needs: "single-string"  
+  script: gradle test

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.cicd.commands.ReportCommandTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2025-12-01T07:07:16.679Z" hostname="MacBook-Air-2.local" time="3.573">
+  <properties/>
+  <testcase name="testRunHandlesIOExceptionGracefully()" classname="com.example.cicd.commands.ReportCommandTest" time="3.328"/>
+  <testcase name="testValidateOptionsJobWithStageAndRunPasses()" classname="com.example.cicd.commands.ReportCommandTest" time="0.011"/>
+  <testcase name="testValidateOptionsJobWithoutStageFails()" classname="com.example.cicd.commands.ReportCommandTest" time="0.01"/>
+  <testcase name="testPrintFormattedShowsOutput()" classname="com.example.cicd.commands.ReportCommandTest" time="0.188"/>
+  <testcase name="testBuildUrlPipelineOnly()" classname="com.example.cicd.commands.ReportCommandTest" time="0.005"/>
+  <testcase name="testBuildUrlFullHierarchy()" classname="com.example.cicd.commands.ReportCommandTest" time="0.003"/>
+  <testcase name="testValidateOptionsValidPipelineOnly()" classname="com.example.cicd.commands.ReportCommandTest" time="0.001"/>
+  <testcase name="testBuildUrlPipelineAndRun()" classname="com.example.cicd.commands.ReportCommandTest" time="0.003"/>
+  <testcase name="testValidateOptionsStageWithoutRunFails()" classname="com.example.cicd.commands.ReportCommandTest" time="0.002"/>
+  <system-out><![CDATA[]]>&#x1f4e1;<![CDATA[ Fetching report: http://localhost:8080/api/report/pipeline/default
+]]>&#x1f4e1;<![CDATA[ Fetching report: http://localhost:8080/api/report/pipeline/null
+
+===== ]]>&#x1f9fe;<![CDATA[ CI/CD Report =====
+{
+  "report" : {
+    "runs" : [ ],
+    "pipeline" : "null"
+  }
+}
+===========================
+
+
+===== ]]>&#x1f9fe;<![CDATA[ CI/CD Report =====
+{"status":"success"}
+===========================
+
+]]></system-out>
+  <system-err><![CDATA[⚠️ Failed to connect to server: Simulated connection failure
+❌ --job requires both --stage and --run.
+❌ --stage requires --run.
+]]></system-err>
+</testsuite>

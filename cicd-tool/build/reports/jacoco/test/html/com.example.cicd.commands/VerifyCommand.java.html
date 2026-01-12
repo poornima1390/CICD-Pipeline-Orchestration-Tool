@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>VerifyCommand.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">cicd-tool</a> &gt; <a href="index.source.html" class="el_package">com.example.cicd.commands</a> &gt; <span class="el_source">VerifyCommand.java</span></div><h1>VerifyCommand.java</h1><pre class="source lang-java linenums">package com.example.cicd.commands;
+
+import picocli.CommandLine.Command;
+import picocli.CommandLine.Parameters;
+import com.example.validator.PipelineValidator;
+import java.io.File;
+import java.util.concurrent.Callable;
+
+/**
+ * A command-line command for validating CI/CD pipeline configuration files.
+ * This command checks the syntax and structure of pipeline configuration files
+ * against the required schema and validation rules.
+ * 
+ * Supports both file and directory validation as per requirements.
+ * 
+ * @see PipelineValidator
+ * @see picocli.CommandLine
+ */
+@Command(
+    name = &quot;verify&quot;,
+    description = &quot;Validate pipeline configuration file or directory&quot;
+)
+<span class="fc" id="L23">public class VerifyCommand implements Callable&lt;Integer&gt; {</span>
+    
+    /**
+     * The pipeline configuration file or directory to validate.
+     * If no path is provided, defaults to &quot;.pipelines/pipeline.yaml&quot;.
+     * The path can be absolute or relative to the current working directory.
+     * 
+     */
+    @Parameters(
+        index = &quot;0&quot;,
+        description = &quot;Path to pipeline configuration file or directory&quot;,
+        defaultValue = &quot;.pipelines/pipeline.yaml&quot;
+    )
+    private File configPath;
+    
+    // Package-private setter for testing
+    void setConfigPath(File configPath) {
+<span class="fc" id="L40">        this.configPath = configPath;</span>
+<span class="fc" id="L41">    }</span>
+    
+    /**
+     * Executes the pipeline configuration validation.
+     * 
+     * This method:
+     * - Validates single file or all YAML files in directory
+     * - Checks for pipeline name uniqueness when validating directories
+     * - Returns appropriate exit code based on validation result
+     * 
+     * @return 0 if all pipeline configurations are valid, 1 otherwise
+     */
+    @Override
+    public Integer call() {
+        try {
+<span class="fc" id="L56">            PipelineValidator validator = new PipelineValidator();</span>
+            boolean isValid;
+            
+<span class="fc bfc" id="L59" title="All 2 branches covered.">            if (configPath.isDirectory()) {</span>
+                // Validate all YAML files in directory with uniqueness check
+<span class="fc" id="L61">                isValid = validator.validateDirectory(configPath, true);</span>
+            } else {
+                // Validate single file (skip uniqueness check for pipeline names)
+<span class="fc" id="L64">                isValid = validator.validate(configPath, false);</span>
+            }
+            
+<span class="fc bfc" id="L67" title="All 2 branches covered.">            return isValid ? 0 : 1;</span>
+<span class="fc" id="L68">        } catch (Exception e) {</span>
+<span class="fc" id="L69">            System.err.println(&quot;Error: &quot; + e.getMessage());</span>
+<span class="fc" id="L70">            return 1;</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.10.202304240956</span></div></body></html>

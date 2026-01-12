@@ -1,0 +1,26 @@
+pipeline:
+  name: extra-keys-pipeline
+  description: Pipeline with unknown fields
+  version: 2.0  # Unknown key in pipeline section
+
+stages:
+  - build
+  - test
+  - deploy
+
+compile:
+  stage: build
+  image: gradle:jdk21
+  script: gradle build
+  timeout: 3600  # Unknown key in job
+
+test:
+  stage: test
+  image: gradle:jdk21
+  script: gradle test
+
+
+deploy:
+  stage: deploy
+  image: gradle:jdk21
+  script: gradle deploy
